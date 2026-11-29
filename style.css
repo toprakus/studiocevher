@@ -1,25 +1,25 @@
-/* Sistem yazı tipleri: dışarıdan yazı tipi yüklenmez (hız ve gizlilik). Renkler görsellerin paletinden. */
+/* Marka paleti sabittir (altı renk). Kaynak: UstoyaAgent/clients/cevher/brand/marka.json.
+   Bu dosyaya palet dışı renk eklenmez; tools/check_site.py bunu denetler.
+   Sistem yazı tipleri kullanılır: dışarıdan yazı tipi yüklenmez (hız ve gizlilik). */
 :root {
-  --charcoal: #1d1f21;
-  --ink: #2a2d30;
-  --muted: #5d6368;
-  --sand: #f3eee6;
-  --sand-deep: #e7dfd2;
-  --teal: #1f4a47;
-  --clay: #b45f3d;
-  --clay-dark: #8f4a2d;
-  --line: #d8cfc0;
+  --siyah: #000000;        /* zemin, logonun zemini ile aynı */
+  --komur: #15120f;        /* kart ve alt bölüm yüzeyi */
+  --altin: #c9a062;        /* marka rengi: başlık, düğme, çizgi */
+  --krem: #e8dcc2;         /* gövde metni */
+  --soluk: #a59270;        /* ikincil metin, altyazı */
+  --yagmur: #6f9c9b;       /* nadir vurgu: odak halkası, küçük etiketler */
+  --cizgi: rgba(201, 160, 98, .22);   /* altının şeffaf tonu: ince çizgiler */
 }
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; color-scheme: dark; }
 
 body {
   margin: 0;
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "DejaVu Serif", serif;
-  color: var(--ink);
-  background: var(--sand);
+  color: var(--krem);
+  background: var(--siyah);
   line-height: 1.65;
   font-size: 18px;
 }
@@ -27,13 +27,16 @@ body {
 h1, h2, .brand, nav, .eyebrow, .button, .tag, figcaption, .senses strong {
   font-family: "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif;
 }
+h1, h2, .wordmark { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "DejaVu Serif", serif; font-weight: 400; }
 
-a { color: var(--teal); }
+a { color: var(--altin); }
+a:hover { color: var(--krem); }
+:focus-visible { outline: 2px solid var(--yagmur); outline-offset: 3px; }
 
 .top {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 22px 24px;
+  padding: 18px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -42,22 +45,27 @@ a { color: var(--teal); }
 }
 
 .brand {
-  font-weight: 700;
-  letter-spacing: .06em;
-  /* Büyük harfe çevirme yok: Türkçe kuralıyla "Studio" -> "STUDİO" olur, marka adı "Studio" yazılıyor. */
-  font-size: 17px;
-  color: var(--charcoal);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   text-decoration: none;
+  color: var(--altin);
 }
+.brand img { width: 44px; height: 44px; border-radius: 50%; }
+/* Logodaki gibi geniş harf aralığı. Metin kaynakta büyük harfle yazılır; text-transform kullanılmaz:
+   Türkçe kuralıyla "Studio" -> "STUDİO" olurdu, logo ise "STUDIO" der. */
+.wordmark { font-size: 17px; letter-spacing: .28em; }
 
 nav a {
   margin-left: 22px;
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--soluk);
   text-decoration: none;
 }
 nav a:first-child { margin-left: 0; }
-nav a:hover, nav a:focus-visible { color: var(--teal); text-decoration: underline; }
+nav a:hover, nav a:focus-visible { color: var(--altin); }
 
 main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
@@ -72,51 +80,54 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 .eyebrow {
   margin: 0 0 14px;
   font-size: 12px;
-  letter-spacing: .16em;
+  letter-spacing: .2em;
   text-transform: uppercase;
-  color: var(--teal);
+  color: var(--yagmur);
   font-weight: 600;
 }
 
 h1 {
   margin: 0 0 18px;
-  font-size: clamp(34px, 5vw, 52px);
+  font-size: clamp(34px, 5vw, 54px);
   line-height: 1.1;
-  color: var(--charcoal);
-  letter-spacing: -.01em;
+  color: var(--altin);
+  letter-spacing: .005em;
 }
 
 h2 {
   margin: 0 0 12px;
   font-size: clamp(24px, 3vw, 32px);
   line-height: 1.2;
-  color: var(--charcoal);
+  color: var(--altin);
+  letter-spacing: .01em;
 }
 
-.lead { font-size: 19px; color: var(--ink); margin: 0 0 26px; }
+.lead { font-size: 19px; color: var(--krem); margin: 0 0 26px; }
 
 .button {
   display: inline-block;
-  background: var(--clay);
-  color: #fff;
-  padding: 13px 24px;
+  background: var(--altin);
+  color: var(--siyah);
+  padding: 13px 26px;
   border-radius: 999px;
   text-decoration: none;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: .02em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
-.button:hover, .button:focus-visible { background: var(--clay-dark); }
+.button:hover, .button:focus-visible { background: var(--krem); color: var(--siyah); }
 
 figure { margin: 0; }
-img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
-figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); letter-spacing: .03em; }
+img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+figure img { border: 1px solid var(--cizgi); }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--soluk); letter-spacing: .04em; }
 
-.block { padding: 64px 0; border-top: 1px solid var(--line); }
+.block { padding: 64px 0; border-top: 1px solid var(--cizgi); }
 /* Zemin her ekran genişliğinde kenardan kenara uzanır; içerik main'in genişliğinde kalır. */
-.alt { background: var(--sand-deep); box-shadow: 0 0 0 100vmax var(--sand-deep); clip-path: inset(0 -100vmax); border-top: 0; }
+.alt { background: var(--komur); box-shadow: 0 0 0 100vmax var(--komur); clip-path: inset(0 -100vmax); border-top: 0; }
 
-.intro { max-width: 640px; color: var(--muted); margin: 0 0 30px; }
+.intro { max-width: 640px; color: var(--soluk); margin: 0 0 30px; }
 
 .senses {
   list-style: none;
@@ -127,22 +138,22 @@ figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); letter-spaci
   gap: 16px;
 }
 .senses li {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  background: var(--komur);
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
   padding: 18px 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.senses strong { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.senses strong { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--altin); }
 .senses span { font-size: 16px; line-height: 1.5; }
 
 .note {
   max-width: 700px;
   font-size: 15px;
-  color: var(--muted);
-  border-left: 3px solid var(--clay);
+  color: var(--soluk);
+  border-left: 2px solid var(--altin);
   padding-left: 14px;
   margin: 0;
 }
@@ -153,13 +164,13 @@ figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); letter-spaci
   margin-left: 10px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 1px solid var(--altin);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: .08em;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--clay-dark);
+  color: var(--altin);
 }
 
 .gallery {
@@ -172,14 +183,15 @@ figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); letter-spaci
 
 .contents { margin: 0; padding-left: 22px; columns: 2; column-gap: 40px; }
 .contents li { margin: 0 0 8px; break-inside: avoid; }
+.contents li::marker { color: var(--altin); }
 
 footer {
   max-width: 1080px;
   margin: 0 auto;
   padding: 36px 24px 56px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--cizgi);
   font-size: 14px;
-  color: var(--muted);
+  color: var(--soluk);
 }
 footer p { margin: 4px 0; }
 
@@ -189,6 +201,7 @@ footer p { margin: 4px 0; }
   .gallery { grid-template-columns: 1fr; }
   .contents { columns: 1; }
   .block { padding: 44px 0; }
+  .wordmark { font-size: 15px; letter-spacing: .22em; }
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

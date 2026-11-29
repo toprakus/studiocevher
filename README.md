@@ -8,6 +8,7 @@
 
 - Ürün görselleri yapay zekâ ile üretilmiş **konsept görselleridir**; her biri altyazıyla öyle etiketlenir. Ürün satışa çıkana kadar gerçek ürün gibi sunulmaz.
 - Sonuç vaadi, mucize/sihirli düşünce dili ve tıbbi/terapötik iddia yoktur (marka kısıtları). "Tıbbi/terapötik" ifadeler yalnızca bu hizmetin olmadığını söyleyen cümlede geçer.
+- Renkler marka paletinden gelir (altı renk: siyah, kömür, altın, krem, soluk altın, yağmur). Kaynak: `UstoyaAgent/clients/cevher/brand/MARKA_REHBERI.md`. `style.css` palet dışı renk içeremez; `tools/check_site.py` bunu denetler.
 - Çerez, izleyici, dış yazı tipi, dış betik yoktur; bu yüzden çerez bildirimi gerekmez. Kişisel veri toplayan form yoktur. Form eklenecekse önce aydınlatma metni (KVKK) ve veri işleyen hizmet seçilir.
 - Satış dili yoktur (sepet, fiyat, sipariş) çünkü ürün satışta değil.
 

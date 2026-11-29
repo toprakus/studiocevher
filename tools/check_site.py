@@ -23,6 +23,11 @@ ALLOWED_EXTERNAL_LINKS = {"www.youtube.com", "youtube.com"}
 # Kendi alan adımız meta etiketlerinde mutlak adres olarak geçer.
 OWN_HOSTS = {"studiocevher.com"}
 
+# Marka paleti (kaynak: UstoyaAgent/clients/cevher/brand/marka.json). Stil dosyasında bunlardan
+# başka renk kullanılamaz. Şeffaf çizgi tonu, altının rgba karşılığıdır.
+PALETTE_HEX = {"#000000", "#15120f", "#c9a062", "#e8dcc2", "#a59270", "#6f9c9b"}
+PALETTE_RGB = {(201, 160, 98)}
+
 
 class Page(HTMLParser):
     def __init__(self) -> None:
@@ -78,8 +83,13 @@ def check_page(name: str) -> list[str]:
 
     for tag, attrs in page.tags:
         url = attrs.get("src") or (attrs.get("href") if tag == "link" else None)
-        if tag == "img" and not (attrs.get("alt") or "").strip():
-            problems.append(f"{name}: alt metni olmayan görsel: {attrs.get('src')}")
+        if tag == "img":
+            alt = attrs.get("alt")
+            width = int(attrs.get("width") or 0)
+            # Boş alt yalnızca süs amaçlı küçük görselde (örn. bağlantı içindeki logo) kabul edilir.
+            decorative = alt == "" and 0 < width <= 64
+            if alt is None or (not alt.strip() and not decorative):
+                problems.append(f"{name}: alt metni olmayan görsel: {attrs.get('src')}")
         if tag in ("img", "script", "link", "source", "iframe") and url:
             host = urlparse(url).netloc
             # Meta/kanonik adreslerde kendi alan adımız serbest; dışarıdan hiçbir şey yüklenmez.
@@ -142,8 +152,25 @@ def check_index(source: str, page: Page) -> list[str]:
     return problems
 
 
-def main() -> int:
+def check_palette() -> list[str]:
     problems: list[str] = []
+    css = (ROOT / "style.css").read_text(encoding="utf-8")
+    for value in sorted(set(re.findall(r"#[0-9a-fA-F]{3,8}\b", css))):
+        if value.lower() not in PALETTE_HEX:
+            problems.append(f"style.css: palet dışı renk: {value}")
+    for r, g, b in re.findall(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", css):
+        if (int(r), int(g), int(b)) not in PALETTE_RGB:
+            problems.append(f"style.css: palet dışı rgb rengi: ({r}, {g}, {b})")
+    for name in PAGES:
+        source = (ROOT / name).read_text(encoding="utf-8")
+        for value in re.findall(r'name="theme-color" content="(#[0-9a-fA-F]{3,8})"', source):
+            if value.lower() not in PALETTE_HEX:
+                problems.append(f"{name}: palet dışı theme-color: {value}")
+    return problems
+
+
+def main() -> int:
+    problems: list[str] = check_palette()
     for name in PAGES:
         problems += check_page(name)
     cname = (ROOT / "CNAME").read_text(encoding="utf-8").strip()
