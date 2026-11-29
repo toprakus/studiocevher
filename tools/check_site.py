@@ -1,0 +1,159 @@
+"""Yayından önce sitenin kurallarını denetler. Yalnızca standart kütüphane; ağ gerekmez.
+
+Kullanım:  python3 tools/check_site.py
+Hata varsa çıkış kodu 1 olur; yayına almadan önce temiz çıkmalıdır.
+"""
+
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGES = ["index.html", "404.html"]
+
+# Marka kısıtları (Cevher DNA'sı): sonuç vaadi, mucize/sihirli düşünce, tıbbi iddia.
+# "tıbbi/terapötik" yalnızca "değildir" bağlamında geçebilir, bu yüzden aranmaz; aşağıda ayrıca denetlenir.
+BANNED = ("garanti", "mucize", "tedavi", "iyileş", "şifa", "kesin sonuç", "kesinlikle", "evren halleder", "çekim yasası")
+
+# Sayfadan çıkan bağlantılar (resim, betik, stil olarak yüklenmez, yalnızca tıklanır).
+ALLOWED_EXTERNAL_LINKS = {"www.youtube.com", "youtube.com"}
+# Kendi alan adımız meta etiketlerinde mutlak adres olarak geçer.
+OWN_HOSTS = {"studiocevher.com"}
+
+
+class Page(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.tags: list[tuple[str, dict[str, str | None]]] = []
+        self.text: list[str] = []
+        self._in_script = False
+        self._in_figure = 0
+        self._figure_has_image = False
+        self._figure_caption = ""
+        self._in_caption = False
+        self.figures: list[tuple[bool, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.tags.append((tag, dict(attrs)))
+        if tag == "script":
+            self._in_script = True
+        if tag == "figure":
+            self._in_figure += 1
+            self._figure_has_image = False
+            self._figure_caption = ""
+        if tag == "img" and self._in_figure:
+            self._figure_has_image = True
+        if tag == "figcaption":
+            self._in_caption = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._in_script = False
+        if tag == "figcaption":
+            self._in_caption = False
+        if tag == "figure":
+            self._in_figure -= 1
+            self.figures.append((self._figure_has_image, self._figure_caption))
+
+    def handle_data(self, data: str) -> None:
+        if not self._in_script:
+            self.text.append(data)
+        if self._in_caption:
+            self._figure_caption += data
+
+
+def check_page(name: str) -> list[str]:
+    problems: list[str] = []
+    source = (ROOT / name).read_text(encoding="utf-8")
+    page = Page()
+    page.feed(source)
+    text = " ".join(page.text).lower()
+
+    for phrase in BANNED:
+        if phrase in text:
+            problems.append(f"{name}: yasaklı ifade: {phrase!r}")
+
+    for tag, attrs in page.tags:
+        url = attrs.get("src") or (attrs.get("href") if tag == "link" else None)
+        if tag == "img" and not (attrs.get("alt") or "").strip():
+            problems.append(f"{name}: alt metni olmayan görsel: {attrs.get('src')}")
+        if tag in ("img", "script", "link", "source", "iframe") and url:
+            host = urlparse(url).netloc
+            # Meta/kanonik adreslerde kendi alan adımız serbest; dışarıdan hiçbir şey yüklenmez.
+            if host and not (tag == "link" and host in OWN_HOSTS):
+                problems.append(f"{name}: dış kaynak yükleniyor ({tag}): {url}")
+        if tag == "a":
+            href = attrs.get("href") or ""
+            host = urlparse(href).netloc
+            if host and host not in ALLOWED_EXTERNAL_LINKS | OWN_HOSTS:
+                problems.append(f"{name}: izin verilmeyen dış bağlantı: {href}")
+
+    # Yerel dosya bağlantıları gerçekten var olmalı.
+    for tag, attrs in page.tags:
+        for key in ("src", "href"):
+            value = attrs.get(key)
+            if not value or value.startswith(("#", "http://", "https://", "mailto:")):
+                continue
+            target = ROOT / value.split("#")[0].lstrip("/")
+            if value != "/" and not target.exists():
+                problems.append(f"{name}: kırık yerel bağlantı: {value}")
+
+    if name == "index.html":
+        problems += check_index(source, page)
+    return problems
+
+
+def check_index(source: str, page: Page) -> list[str]:
+    problems: list[str] = []
+    for needle in ('<link rel="canonical"', 'name="description"', 'property="og:title"', 'property="og:image"', 'lang="tr"'):
+        if needle not in source:
+            problems.append(f"index.html: eksik: {needle}")
+    if len(re.findall(r"<h1[ >]", source)) != 1:
+        problems.append("index.html: tam olarak bir <h1> olmalı")
+
+    # Ürün henüz yok: üretilmiş her görsel "konsept görseli" diye etiketli olmalı.
+    for has_image, caption in page.figures:
+        if has_image and "konsept görseli" not in caption.lower():
+            problems.append(f"index.html: 'Konsept görseli' etiketi olmayan görsel (altyazı: {caption.strip()!r})")
+
+    # Tıbbi/terapötik ifade yalnızca bu hizmetin olmadığını söyleyen cümlede geçebilir.
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(page.text)):
+        low = sentence.lower()
+        if re.search(r"tıbbi|terapi|terapötik|psikiyatrik", low) and "değildir" not in low:
+            problems.append(f"index.html: tıbbi/terapötik ifade 'değildir' bağlamı dışında: {sentence.strip()!r}")
+
+    # JSON-LD geçerli JSON olmalı.
+    match = re.search(r'<script type="application/ld\+json">(.*?)</script>', source, re.S)
+    if match:
+        try:
+            json.loads(match.group(1))
+        except json.JSONDecodeError as error:
+            problems.append(f"index.html: JSON-LD bozuk: {error}")
+    else:
+        problems.append("index.html: JSON-LD yok")
+
+    # Satış izlenimi: ürün satışta değil.
+    for word in ("sepete ekle", "satın al", "sipariş ver", "fiyat"):
+        if word in " ".join(page.text).lower():
+            problems.append(f"index.html: ürün henüz satışta değil, satış dili: {word!r}")
+    return problems
+
+
+def main() -> int:
+    problems: list[str] = []
+    for name in PAGES:
+        problems += check_page(name)
+    cname = (ROOT / "CNAME").read_text(encoding="utf-8").strip()
+    if cname != "studiocevher.com":
+        problems.append(f"CNAME beklenen alan adı değil: {cname!r}")
+    for problem in problems:
+        print("HATA:", problem, file=sys.stderr)
+    print("Site denetimi temiz." if not problems else f"{len(problems)} sorun var.")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
