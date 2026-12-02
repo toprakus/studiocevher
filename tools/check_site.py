@@ -19,7 +19,7 @@ PAGES = ["index.html", "404.html"]
 BANNED = ("garanti", "mucize", "tedavi", "iyileş", "şifa", "kesin sonuç", "kesinlikle", "evren halleder", "çekim yasası")
 
 # Sayfadan çıkan bağlantılar (resim, betik, stil olarak yüklenmez, yalnızca tıklanır).
-ALLOWED_EXTERNAL_LINKS = {"www.youtube.com", "youtube.com"}
+ALLOWED_EXTERNAL_LINKS = {"www.youtube.com", "youtube.com", "www.instagram.com", "instagram.com"}
 # Kendi alan adımız meta etiketlerinde mutlak adres olarak geçer.
 OWN_HOSTS = {"studiocevher.com"}
 

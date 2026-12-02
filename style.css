@@ -117,6 +117,7 @@ h2 {
   text-transform: uppercase;
 }
 .button:hover, .button:focus-visible { background: var(--krem); color: var(--siyah); }
+.follow { display: flex; flex-wrap: wrap; gap: 12px; }
 
 figure { margin: 0; }
 img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
