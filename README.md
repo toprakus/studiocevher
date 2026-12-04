@@ -12,6 +12,10 @@
 - Çerez, izleyici, dış yazı tipi, dış betik yoktur; bu yüzden çerez bildirimi gerekmez. Kişisel veri toplayan form yoktur. Form eklenecekse önce aydınlatma metni (KVKK) ve veri işleyen hizmet seçilir.
 - Satış dili yoktur (sepet, fiyat, sipariş) çünkü ürün satışta değil.
 
+## Diller
+
+Türkçe sayfa `/`, İngilizce sayfa `/en/`. Başlıktaki bayraklar (`assets/bayrak_tr.svg`, `assets/bayrak_en.svg`) iki sayfayı birbirine bağlar; JS, çerez ve otomatik yönlendirme yoktur. İki sayfa `hreflang` ve sitemap ile eşlenir. Metin değişince iki dosya birlikte güncellenir. İngilizce sayfa YouTube düğmesini `@StudioCevherEN` kanalına, Instagram'ı tek hesaba (`studio_cevher`) bağlar; İngilizce Instagram açılınca burada ve `en/index.html` içinde güncellenir.
+
 ## Denetim
 
 ```

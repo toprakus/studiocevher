@@ -67,6 +67,13 @@ nav a {
 nav a:first-child { margin-left: 0; }
 nav a:hover, nav a:focus-visible { color: var(--altin); }
 
+/* Dil anahtarı: bayraklar JS ve çerez olmadan, iki ayrı sayfaya bağlanır. Geçerli dil altın çerçeveli. */
+.lang { display: flex; gap: 10px; }
+.lang a { display: block; padding: 3px; border: 1px solid transparent; border-radius: 6px; opacity: .6; }
+.lang a:hover, .lang a:focus-visible { opacity: 1; }
+.lang a[aria-current] { opacity: 1; border-color: var(--altin); }
+.lang img { width: 30px; height: 20px; border-radius: 3px; }
+
 main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
 .hero {

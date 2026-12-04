@@ -12,11 +12,15 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ["index.html", "404.html"]
+# Sayfa -> dil. Her dilin kendi yasaklı ifadeleri, etiketleri ve satış dili denetlenir.
+PAGES = {"index.html": "tr", "404.html": "tr", "en/index.html": "en"}
 
 # Marka kısıtları (Cevher DNA'sı): sonuç vaadi, mucize/sihirli düşünce, tıbbi iddia.
 # "tıbbi/terapötik" yalnızca "değildir" bağlamında geçebilir, bu yüzden aranmaz; aşağıda ayrıca denetlenir.
 BANNED = ("garanti", "mucize", "tedavi", "iyileş", "şifa", "kesin sonuç", "kesinlikle", "evren halleder", "çekim yasası")
+
+BANNED_EN = ("guarantee", "miracle", "cure", "heal", "definitely", "certain result", "law of attraction", "universe will")
+SALES_WORDS = {"tr": ("sepete ekle", "satın al", "sipariş ver", "fiyat"), "en": ("add to cart", "buy now", "order now", "price")}
 
 # Sayfadan çıkan bağlantılar (resim, betik, stil olarak yüklenmez, yalnızca tıklanır).
 ALLOWED_EXTERNAL_LINKS = {"www.youtube.com", "youtube.com", "www.instagram.com", "instagram.com"}
@@ -77,7 +81,8 @@ def check_page(name: str) -> list[str]:
     page.feed(source)
     text = " ".join(page.text).lower()
 
-    for phrase in BANNED:
+    lang = PAGES[name]
+    for phrase in BANNED if lang == "tr" else BANNED_EN:
         if phrase in text:
             problems.append(f"{name}: yasaklı ifade: {phrase!r}")
 
@@ -111,29 +116,32 @@ def check_page(name: str) -> list[str]:
             if value != "/" and not target.exists():
                 problems.append(f"{name}: kırık yerel bağlantı: {value}")
 
-    if name == "index.html":
-        problems += check_index(source, page)
+    if name in ("index.html", "en/index.html"):
+        problems += check_index(name, lang, source, page)
     return problems
 
 
-def check_index(source: str, page: Page) -> list[str]:
+def check_index(name: str, lang: str, source: str, page: Page) -> list[str]:
     problems: list[str] = []
-    for needle in ('<link rel="canonical"', 'name="description"', 'property="og:title"', 'property="og:image"', 'lang="tr"'):
+    for needle in ('<link rel="canonical"', 'name="description"', 'property="og:title"', 'property="og:image"', f'lang="{lang}"',
+                   'hreflang="tr"', 'hreflang="en"', 'hreflang="x-default"', 'class="lang"'):
         if needle not in source:
-            problems.append(f"index.html: eksik: {needle}")
+            problems.append(f"{name}: eksik: {needle}")
     if len(re.findall(r"<h1[ >]", source)) != 1:
-        problems.append("index.html: tam olarak bir <h1> olmalı")
+        problems.append(f"{name}: tam olarak bir <h1> olmalı")
 
     # Ürün henüz yok: üretilmiş her görsel "konsept görseli" diye etiketli olmalı.
     for has_image, caption in page.figures:
-        if has_image and "konsept görseli" not in caption.lower():
-            problems.append(f"index.html: 'Konsept görseli' etiketi olmayan görsel (altyazı: {caption.strip()!r})")
+        label = "konsept görseli" if lang == "tr" else "concept image"
+        if has_image and label not in caption.lower():
+            problems.append(f"{name}: '{label}' etiketi olmayan görsel (altyazı: {caption.strip()!r})")
 
     # Tıbbi/terapötik ifade yalnızca bu hizmetin olmadığını söyleyen cümlede geçebilir.
     for sentence in re.split(r"(?<=[.!?])\s+", " ".join(page.text)):
         low = sentence.lower()
-        if re.search(r"tıbbi|terapi|terapötik|psikiyatrik", low) and "değildir" not in low:
-            problems.append(f"index.html: tıbbi/terapötik ifade 'değildir' bağlamı dışında: {sentence.strip()!r}")
+        pattern, negation = (r"tıbbi|terapi|terapötik|psikiyatrik", "değildir") if lang == "tr" else (r"medical|therap|psychiatr", " not ")
+        if re.search(pattern, low) and negation not in f" {low} ":
+            problems.append(f"{name}: tıbbi/terapötik ifade olumsuzlama bağlamı dışında: {sentence.strip()!r}")
 
     # JSON-LD geçerli JSON olmalı.
     match = re.search(r'<script type="application/ld\+json">(.*?)</script>', source, re.S)
@@ -141,14 +149,14 @@ def check_index(source: str, page: Page) -> list[str]:
         try:
             json.loads(match.group(1))
         except json.JSONDecodeError as error:
-            problems.append(f"index.html: JSON-LD bozuk: {error}")
+            problems.append(f"{name}: JSON-LD bozuk: {error}")
     else:
-        problems.append("index.html: JSON-LD yok")
+        problems.append(f"{name}: JSON-LD yok")
 
     # Satış izlenimi: ürün satışta değil.
-    for word in ("sepete ekle", "satın al", "sipariş ver", "fiyat"):
+    for word in SALES_WORDS[lang]:
         if word in " ".join(page.text).lower():
-            problems.append(f"index.html: ürün henüz satışta değil, satış dili: {word!r}")
+            problems.append(f"{name}: ürün henüz satışta değil, satış dili: {word!r}")
     return problems
 
 
